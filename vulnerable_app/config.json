@@ -1,0 +1,32 @@
+{
+    "database": {
+        "host": "localhost",
+        "port": 5432,
+        "user": "postgres",
+        "password": "",
+        "name": "comunication_vuln_db"
+    },
+    "flask": {
+        "secret_key": "vuln-secret-key",
+        "port": 5000
+    },
+    "password_policy": {
+        "min_length": 10,
+        "require_uppercase": true,
+        "require_lowercase": true,
+        "require_digit": true,
+        "require_special": true,
+        "history_limit": 3
+    },
+    "login_security": {
+        "max_attempts": 3,
+        "lockout_minutes": 30
+    },
+    "mail": {
+        "MAIL_SERVER": "smtp.gmail.com",
+        "MAIL_PORT": 587,
+        "MAIL_USE_TLS": true,
+        "MAIL_DEFAULT_SENDER": ""
+    },
+    "reset_token_expiry_minutes": 60
+}

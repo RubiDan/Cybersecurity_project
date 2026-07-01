@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Register - Comunication LTD{% endblock %}
+
+{% block content %}
+<h2>Create Account</h2>
+
+<form method="POST" action="/register">
+    <label for="username">Username</label>
+    <input type="text" id="username" name="username" required autofocus>
+
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" required>
+
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" required>
+
+    <label for="confirm_password">Confirm Password</label>
+    <input type="password" id="confirm_password" name="confirm_password" required>
+
+    <div class="policy-list">
+        <strong>Password requirements:</strong>
+        <ul>
+            <li>At least 10 characters</li>
+            <li>At least one uppercase letter (A-Z)</li>
+            <li>At least one lowercase letter (a-z)</li>
+            <li>At least one digit (0-9)</li>
+            <li>At least one special character (!@#$%^&amp;* ...)</li>
+            <li>Must not be a commonly used password</li>
+        </ul>
+    </div>
+
+    <button type="submit">Register</button>
+</form>
+
+<div class="links">
+    Already have an account? <a href="/login">Login</a>
+</div>
+{% endblock %}

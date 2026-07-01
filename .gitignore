@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.txt
+!vulnerable_app/dictionary.txt
+!secure_app/dictionary.txt
+!requirements.txt
+CLAUDE.md
+vulnerable_app/CLAUDE.md
+secure_app/CLAUDE.md
+instructions.md

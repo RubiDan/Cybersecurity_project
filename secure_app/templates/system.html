@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}System - Comunication LTD{% endblock %}
+
+{% block container_class %}wide{% endblock %}
+
+{% block nav_extra %}
+<div class="nav-user">
+    <span>{{ username }}</span>
+    <a href="/change-password">Change Password</a>
+    <form method="POST" action="/logout" style="display:inline;">
+        <button type="submit" class="btn-logout">Logout</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Add Customer ── -->
+<div class="section">
+    <h3>Add Customer</h3>
+    <form method="POST" action="/add-customer">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="first_name">First Name</label>
+                <input type="text" id="first_name" name="first_name" required>
+            </div>
+            <div class="form-group">
+                <label for="last_name">Last Name</label>
+                <input type="text" id="last_name" name="last_name" required>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="id_number">ID Number</label>
+                <input type="text" id="id_number" name="id_number" required>
+            </div>
+            <div class="form-group">
+                <label for="phone_number">Phone Number</label>
+                <input type="text" id="phone_number" name="phone_number" required>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="sector_id">Sector</label>
+                <select id="sector_id" name="sector_id" required>
+                    <option value="">-- Select Sector --</option>
+                    {% for sector in sectors %}
+                    <option value="{{ sector.id }}">{{ sector.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="package_id">Browsing Package</label>
+                <select id="package_id" name="package_id" required>
+                    <option value="">-- Select Package --</option>
+                    {% for pkg in packages %}
+                    <option value="{{ pkg.id }}">{{ pkg.name }} ({{ pkg.speed_mbps }} Mbps – ${{ pkg.price_monthly }}/mo)</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <button type="submit" style="width:auto; padding: 10px 28px;">Add Customer</button>
+    </form>
+</div>
+
+<!-- ── Customer List ── -->
+<div class="section">
+    <h3>Customers</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>First Name</th>
+                <th>Last Name</th>
+                <th>ID Number</th>
+                <th>Phone Number</th>
+                <th>Package</th>
+                <th>Sector</th>
+                <th>Added On</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if customers %}
+                {% for customer in customers %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ customer.first_name }}</td>
+                    <td>{{ customer.last_name }}</td>
+                    <td>{{ customer.id_number }}</td>
+                    <td>{{ customer.phone_number }}</td>
+                    <td>{{ customer.package_name or '—' }}</td>
+                    <td>{{ customer.sector_name or '—' }}</td>
+                    <td>{{ customer.created_at }}</td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr class="empty-row">
+                    <td colspan="8">No customers found.</td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<!-- ── Browsing Packages ── -->
+<div class="section">
+    <h3>Browsing Packages</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Package</th>
+                <th>Speed</th>
+                <th>Monthly Price</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pkg in packages %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ pkg.name }}</td>
+                <td>{{ pkg.speed_mbps }} Mbps</td>
+                <td>${{ pkg.price_monthly }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- ── Market Sectors ── -->
+<div class="section">
+    <h3>Market Sectors</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Sector</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for sector in sectors %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ sector.name }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}
