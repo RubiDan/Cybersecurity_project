@@ -53,7 +53,7 @@ SELECT ... FROM users WHERE username = '<input>' AND password_hash = '<hash>'
 ```
 Same payload on the username field comments out the `AND password_hash` clause — full authentication bypass with no valid password needed.
 
-**Code location:** [app.py](app.py) lines 174–178 and 201–206.
+**Code location:** [app.py](app.py) lines 182–186 (query 1) and 209–213 (query 2).
 
 ---
 
@@ -67,28 +67,31 @@ INSERT INTO users (username, email, password_hash, salt) VALUES ('<username>', '
 
 Injecting a single quote into `username` or `email` breaks the string literal boundary, allowing an attacker to close the VALUES list early and append arbitrary SQL.
 
-**Code location:** [app.py](app.py) lines 271–277.
+**Code location:** [app.py](app.py) lines 279–285.
 
 ---
 
 ### 3. SQL Injection — `POST /add-customer`
 
-All four customer fields are concatenated into the INSERT string:
+The four free-text customer fields are concatenated into the INSERT string:
 
 ```sql
-INSERT INTO customers (...) VALUES ('<first_name>', '<last_name>', ...)
+INSERT INTO customers (first_name, last_name, id_number, phone_number, package_id, sector_id, created_by)
+VALUES ('<first_name>', '<last_name>', '<id_number>', '<phone_number>', <package_id>, <sector_id>, <user_id>)
 ```
 
 Example payload in `first_name`: `test'); DROP TABLE customers; --`
 This closes the INSERT early and executes a destructive second statement.
 
-**Code location:** [app.py](app.py) lines 490–499.
+`package_id` and `sector_id` come from `<select>` dropdowns and are cast with `int()` before concatenation, so those two columns are not injectable — only `first_name`, `last_name`, `id_number`, and `phone_number` are.
+
+**Code location:** [app.py](app.py) lines 498–508.
 
 ---
 
 ### 4. Stored XSS — `GET /system` (customer table)
 
-`app.jinja_env.autoescape = False` is set at startup (line 29). This disables HTML escaping for all `{{ }}` template expressions. A customer name stored as:
+`app.jinja_env.autoescape = False` is set at startup (line 30). This disables HTML escaping for all `{{ }}` template expressions. A customer name stored as:
 
 ```html
 <script>alert('XSS')</script>

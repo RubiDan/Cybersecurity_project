@@ -42,7 +42,7 @@ All three routes that previously built SQL strings by concatenation now use `%s`
 |-------|--------------------|----------------|
 | `POST /login` | `"... WHERE username = '" + username + "'"` | `"... WHERE username = %s", (username,)` |
 | `POST /register` | `"INSERT INTO users ... VALUES ('" + username + "', ...)"` | `"INSERT INTO users ... VALUES (%s, %s, %s, %s)"` |
-| `POST /add-customer` | `"INSERT INTO customers ... VALUES ('" + first_name + "', ...)"` | `"INSERT INTO customers ... VALUES (%s, %s, %s, %s, %s)"` |
+| `POST /add-customer` | `"INSERT INTO customers ... VALUES ('" + first_name + "', ...)"` | `"INSERT INTO customers ... VALUES (%s, %s, %s, %s, %s, %s, %s)"` |
 
 Additionally, the login route no longer runs a second SQL query to check the password hash — comparison is done in Python. This eliminates the second injectable query that existed in the vulnerable app.
 

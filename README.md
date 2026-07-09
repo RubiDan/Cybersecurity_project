@@ -152,7 +152,9 @@ Then run an app and use the **Forgot Password** screen — the reset token is em
 |-------|---------|
 | `users` | Application accounts (username, email, password hash, salt, reset token) |
 | `password_history` | Last N password hashes per user for reuse prevention |
-| `customers` | Customer records managed by logged-in users |
+| `sectors` | Market segments a customer belongs to (seeded reference data: Residential, Business, Enterprise, Government) |
+| `packages` | Internet browsing plans a customer subscribes to (seeded reference data: Basic, Standard, Premium, Ultra) |
+| `customers` | Customer records managed by logged-in users; references `sectors` and `packages` via `sector_id`/`package_id` |
 
 Two separate databases are used:
 - `comunication_vuln_db` — vulnerable application
