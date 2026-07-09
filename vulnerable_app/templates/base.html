@@ -142,7 +142,7 @@
 <body>
 
 <div class="navbar">
-    <span class="brand">Comunication LTD</span>
+    <span class="brand">Comunication LTD{% if app_label %} - {{ app_label }}{% endif %}</span>
     {% block nav_extra %}{% endblock %}
 </div>
 

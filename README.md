@@ -118,6 +118,8 @@ Then run an app and use the **Forgot Password** screen — the reset token is em
 - User submits their username on the Forgot Password page
 - A SHA-1 reset token (`hashlib.sha1`) is generated and stored with a 1-hour expiry
 - The token is sent to the user's registered email via Flask-Mail (email body contains the token only)
+- On submit, the user is redirected straight to the Reset Password page (not back to Forgot Password) so they can enter the token as soon as they receive it
+- The Forgot Password page also has an "Already have a token? Reset your password" link, for jumping straight to token entry without requesting a new one
 - User enters the token on the Reset Password page along with a new password
 - Token is cleared from the database on successful reset
 

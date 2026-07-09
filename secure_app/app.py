@@ -166,6 +166,14 @@ def send_reset_email(to_address, token):
     msg.body = token
     mail.send(msg)
 
+# ── Template context ──────────────────────────────────────────────────────────
+# app_label is the only difference between this file and vulnerable_app/app.py's
+# copy of this block — it drives the navbar suffix in base.html so the two
+# apps are visually distinguishable without the templates themselves diverging.
+@app.context_processor
+def inject_app_label():
+    return {'app_label': 'Secured'}
+
 # ── Routes ────────────────────────────────────────────────────────────────────
 
 @app.route('/')
@@ -337,7 +345,7 @@ def forgot_password():
         conn.close()
         # Return the same message whether the user exists or not to prevent username enumeration.
         flash("If that username exists, a reset token has been sent to its registered email.", "info")
-        return redirect(url_for('forgot_password'))
+        return redirect(url_for('reset_password'))
 
     return render_template('forgot_password.html')
 

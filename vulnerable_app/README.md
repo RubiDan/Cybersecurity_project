@@ -98,7 +98,7 @@ is written to the database via the injectable `/add-customer` route and then ren
 
 The templates are identical to the secure app — the XSS is caused entirely by the single line in `app.py`, not by the templates.
 
-**Code location:** [app.py](app.py) line 29.
+**Code location:** [app.py](app.py) line 30.
 
 ---
 
