@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Verify Reset Token - Comunication LTD{% endblock %}
+
+{% block content %}
+<h2>Verify Reset Token</h2>
+
+<p style="font-size:0.9rem; color:#555; margin-bottom:20px;">
+    Enter the reset token you received by email.
+</p>
+
+<form method="POST" action="/verify-reset-token">
+    <label for="token">Reset Token</label>
+    <input type="text" id="token" name="token" required autofocus>
+
+    <button type="submit">Verify Token</button>
+</form>
+
+<div class="links">
+    <a href="/forgot-password">Request a new token</a>
+    &nbsp;|&nbsp;
+    <a href="/login">Back to Login</a>
+</div>
+{% endblock %}

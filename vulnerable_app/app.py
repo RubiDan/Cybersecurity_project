@@ -188,7 +188,11 @@ def login():
 
         if not user:
             conn.close()
-            flash("Invalid username or password.", "error")
+            # VULNERABILITY: username enumeration.
+            # Confirming "this username doesn't exist" lets an attacker probe
+            # arbitrary usernames and build a list of valid accounts to attack.
+            # The secure app returns the same generic message either way.
+            flash("Username does not exist.", "error")
             return render_template('login.html')
 
         # Account lockout check — blocks brute-force attempts.
@@ -242,7 +246,10 @@ def login():
         conn.commit()
         conn.close()
 
-        flash("Invalid username or password.", "error")
+        # The username is already confirmed to exist at this point, so the
+        # message can safely say "incorrect password" (see username-enumeration
+        # note above the "Username does not exist" flash earlier in this route).
+        flash("Incorrect password.", "error")
         return render_template('login.html')
 
     return render_template('login.html')
@@ -330,15 +337,46 @@ def forgot_password():
         conn.close()
         # Return the same message whether the user exists or not to prevent username enumeration.
         flash("If that username exists, a reset token has been sent to its registered email.", "info")
-        return redirect(url_for('reset_password'))
+        return redirect(url_for('verify_reset_token'))
 
     return render_template('forgot_password.html')
 
 
-@app.route('/reset-password', methods=['GET', 'POST'])
-def reset_password():
+@app.route('/verify-reset-token', methods=['GET', 'POST'])
+def verify_reset_token():
     if request.method == 'POST':
         token = request.form['token'].strip()
+
+        conn = get_db()
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id FROM users WHERE reset_token = %s AND reset_token_expiry > %s",
+                (token, datetime.now())
+            )
+            user = cur.fetchone()
+        conn.close()
+
+        if not user:
+            flash("Invalid or expired reset token.", "error")
+            return redirect(url_for('login'))
+
+        # Token checks out — remember it in the session so the new-password
+        # page doesn't need to collect it again, and can't be reached without
+        # first passing through this verification step.
+        session['reset_token'] = token
+        return redirect(url_for('reset_password'))
+
+    return render_template('verify_reset_token.html')
+
+
+@app.route('/reset-password', methods=['GET', 'POST'])
+def reset_password():
+    token = session.get('reset_token')
+    if not token:
+        flash("Please verify your reset token first.", "error")
+        return redirect(url_for('forgot_password'))
+
+    if request.method == 'POST':
         new_password = request.form['new_password']
         confirm = request.form['confirm_password']
 
@@ -362,8 +400,9 @@ def reset_password():
 
         if not user:
             conn.close()
-            flash("Invalid or expired reset token.", "error")
-            return render_template('reset_password.html')
+            session.pop('reset_token', None)
+            flash("Your reset token expired. Please log in and try again.", "error")
+            return redirect(url_for('login'))
 
         if hash_password(new_password, user['salt']) == user['password_hash']:
             conn.close()
@@ -389,6 +428,7 @@ def reset_password():
         conn.commit()
         conn.close()
 
+        session.pop('reset_token', None)
         flash("Password reset successfully. Please log in.", "success")
         return redirect(url_for('login'))
 
@@ -509,6 +549,7 @@ def add_customer():
         try:
             cur.execute(query)
             conn.commit()
+            flash(f"Customer {first_name} {last_name} added successfully.", "success")
         except Exception:
             conn.rollback()
             flash("Failed to add customer.", "error")

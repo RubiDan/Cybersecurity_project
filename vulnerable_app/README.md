@@ -110,6 +110,7 @@ The templates are identical to the secure app — the XSS is caused entirely by 
 The following routes use parameterized queries even in this app:
 
 - `POST /forgot-password` — username lookup uses `%s`
+- `POST /verify-reset-token` — token lookup uses `%s`
 - `POST /reset-password` — token lookup uses `%s`
 - `POST /change-password` — user lookup uses `%s`
 - `UPDATE` statements for failed attempts, lockout, and token clearing all use `%s`
@@ -125,7 +126,8 @@ Password hashing, salt generation, and the reset token flow are identical to the
 | GET, POST | `/register` | No | Create new account — **SQLi in INSERT** |
 | POST | `/logout` | Yes | Clear session |
 | GET, POST | `/forgot-password` | No | Request a reset token by email |
-| GET, POST | `/reset-password` | No | Submit token and set new password |
+| GET, POST | `/verify-reset-token` | No | Submit the reset token; on success, continue to Reset Password |
+| GET, POST | `/reset-password` | No | Set a new password (requires a verified token in the session) |
 | GET, POST | `/change-password` | Yes | Change password while logged in |
 | GET | `/system` | Yes | Dashboard — customer list — **Stored XSS render point** |
 | POST | `/add-customer` | Yes | Add a customer record — **SQLi + XSS injection point** |
@@ -142,6 +144,7 @@ vulnerable_app/
     ├── login.html
     ├── register.html
     ├── forgot_password.html
+    ├── verify_reset_token.html
     ├── reset_password.html
     ├── change_password.html
     └── system.html         # Dashboard — XSS payloads execute here

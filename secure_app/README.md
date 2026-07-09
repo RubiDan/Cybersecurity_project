@@ -108,7 +108,8 @@ Enforced by `validate_password()` in `app.py`:
 | GET, POST | `/register` | No | Create new account |
 | POST | `/logout` | Yes | Clear session |
 | GET, POST | `/forgot-password` | No | Request a reset token by email |
-| GET, POST | `/reset-password` | No | Submit token and set new password |
+| GET, POST | `/verify-reset-token` | No | Submit the reset token; on success, continue to Reset Password |
+| GET, POST | `/reset-password` | No | Set a new password (requires a verified token in the session) |
 | GET, POST | `/change-password` | Yes | Change password while logged in |
 | GET | `/system` | Yes | Dashboard — customer list |
 | POST | `/add-customer` | Yes | Add a customer record |
@@ -125,6 +126,7 @@ secure_app/
     ├── login.html
     ├── register.html
     ├── forgot_password.html
+    ├── verify_reset_token.html
     ├── reset_password.html
     ├── change_password.html
     └── system.html         # Dashboard with add-customer form and customer table

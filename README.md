@@ -79,12 +79,14 @@ Then run an app and use the **Forgot Password** screen — the reset token is em
 - SQL Injection in Register (string concatenation in INSERT)
 - SQL Injection in Add Customer (string concatenation in INSERT)
 - Stored XSS in Customer Names (`app.jinja_env.autoescape = False`)
+- Username enumeration in Login — distinct "Username does not exist." vs. "Incorrect password." messages, so an attacker can confirm which usernames exist
 
 ### Secure Application
 - Parameterized queries via `psycopg2` (`%s` placeholders) in all three locations above
 - Special-character encoding on the Register screen — `username` run through `html.escape` (`encode_special_chars()`) as a second, encoding-based defense layered on the parameterized INSERT
 - Jinja2 autoescaping left at its default (enabled for `.html` templates)
 - Login password check done in Python — no second SQL query
+- Login always returns the same generic "Invalid username or password." message, whether the username doesn't exist or the password is wrong, preventing username enumeration
 
 ### Secret Management (both apps)
 - Mail credentials (`MAIL_USERNAME`, `MAIL_PASSWORD`) and the database password (`DB_PASSWORD`) are read from environment variables, never stored in `config.json` — secrets stay out of source control. Only the non-secret settings (DB host/port/user/name, mail server/port/TLS, password policy, lockout) live in `config.json`. See **Database Password** and **Email Configuration (Gmail)** above.
@@ -118,10 +120,10 @@ Then run an app and use the **Forgot Password** screen — the reset token is em
 - User submits their username on the Forgot Password page
 - A SHA-1 reset token (`hashlib.sha1`) is generated and stored with a 1-hour expiry
 - The token is sent to the user's registered email via Flask-Mail (email body contains the token only)
-- On submit, the user is redirected straight to the Reset Password page (not back to Forgot Password) so they can enter the token as soon as they receive it
-- The Forgot Password page also has an "Already have a token? Reset your password" link, for jumping straight to token entry without requesting a new one
-- User enters the token on the Reset Password page along with a new password
-- Token is cleared from the database on successful reset
+- On submit, the user is redirected to the Verify Reset Token page, which asks for the token only
+- If the token is valid, it's remembered in the session and the user is taken to the Reset Password page to choose a new password (no need to re-enter the token there)
+- If the token is invalid or expired, the user is redirected straight to the Login page
+- Token is cleared from the database (and from the session) on successful reset
 
 ## Routes
 
@@ -132,16 +134,18 @@ Then run an app and use the **Forgot Password** screen — the reset token is em
 | GET, POST | `/register` | No | Register new account |
 | POST | `/logout` | Yes | Clear session, redirect to login |
 | GET, POST | `/forgot-password` | No | Request a password reset token |
-| GET, POST | `/reset-password` | No | Submit token and new password |
+| GET, POST | `/verify-reset-token` | No | Submit the reset token; on success, continue to Reset Password |
+| GET, POST | `/reset-password` | No | Set a new password (requires a verified token in the session) |
 | GET, POST | `/change-password` | Yes | Change password while logged in |
 | GET | `/system` | Yes | Main dashboard — customer list |
-| POST | `/add-customer` | Yes | Add a new customer record |
+| POST | `/add-customer` | Yes | Add a new customer record — flashes "Customer {first_name} {last_name} added successfully." and shows the new record at the top of the list |
 
 ## Pages
 
 - Login
 - Register
 - Forgot Password
+- Verify Reset Token
 - Reset Password
 - Change Password
 - System Screen
@@ -176,6 +180,7 @@ Cyber_Project/
 │       ├── login.html
 │       ├── register.html
 │       ├── forgot_password.html
+│       ├── verify_reset_token.html
 │       ├── reset_password.html
 │       ├── change_password.html
 │       └── system.html
@@ -188,6 +193,7 @@ Cyber_Project/
         ├── login.html
         ├── register.html
         ├── forgot_password.html
+        ├── verify_reset_token.html
         ├── reset_password.html
         ├── change_password.html
         └── system.html
