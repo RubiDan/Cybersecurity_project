@@ -4,16 +4,23 @@ The secure version of the Comunication LTD web application. Runs on port **5001*
 
 ## How to Run
 
+This app can be run locally or with Docker Compose. Either way, it is served at <http://localhost:5001>. See [Running the Applications](../README.md#running-the-applications) in the root README for the full steps of both.
+
+**Locally:** from the project root, create the databases (once), then start the app:
+
 ```bash
+psql -U postgres -f database_setup.sql
 cd secure_app
 python app.py
 ```
 
-Ensure the database exists first:
+**Docker Compose:** run from the project root. It starts this app, the vulnerable app and PostgreSQL together, and creates the databases automatically:
 
 ```bash
-psql -U postgres -f ../database_setup.sql
+docker compose up --build -d
 ```
+
+The image is built from [Dockerfile](Dockerfile).
 
 ## Configuration
 
@@ -29,6 +36,8 @@ All settings are read from [config.json](config.json) — nothing is hardcoded i
 | Password history limit | `3` |
 
 **Database password** is *not* stored in `config.json`. `get_db()` reads it from the `DB_PASSWORD` environment variable and only falls back to the empty `config.json` value if the variable is unset. Set it on Windows with `setx DB_PASSWORD "your-postgres-password"` (reopen the terminal afterward) — see the **Database Password** section in the [root README](../README.md).
+
+**Database host** comes from `config.json` (`localhost`) unless the `DB_HOST` environment variable is set. Docker Compose sets it to `db` inside the container so the app reaches the PostgreSQL container. Leave it unset for local runs.
 
 **Mail credentials** are *not* stored in `config.json`. `MAIL_USERNAME` and `MAIL_PASSWORD` are read from the `MAIL_USERNAME` / `MAIL_PASSWORD` environment variables; `config.json` keeps only the non-secret transport settings (`MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS`, `MAIL_DEFAULT_SENDER`). Set the variables before running so the password-reset email works — see the **Email Configuration (Gmail)** section in the [root README](../README.md).
 
@@ -118,6 +127,7 @@ Enforced by `validate_password()` in `app.py`:
 
 ```
 secure_app/
+├── Dockerfile          # Image definition used by docker-compose.yml (port 5001)
 ├── app.py              # Flask server — parameterized queries, special-char encoding, autoescaping on
 ├── config.json         # DB, mail transport, password policy, login security settings (no secrets)
 ├── dictionary.txt      # Common passwords rejected by the password policy

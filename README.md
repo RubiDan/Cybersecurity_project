@@ -5,35 +5,96 @@ This project was developed as part of a network security course to demonstrate t
 ## 🛠️ Technologies
 
 * **Back-End:** Python 3.13, Flask
-* **Database:** PostgreSQL (Local Installation)
+* **Database:** PostgreSQL (local installation, or the `postgres:18` container via Docker Compose)
 * **Database Driver:** `psycopg2`
 * **Email:** Flask-Mail (SMTP / Gmail)
 * **Front-End:** Pure HTML, CSS, JavaScript
 
 ## Running the Applications
 
-Each app runs independently against its own database.
+The project can be run in either of two ways. Both run the same code and the same `database_setup.sql`, and both serve the apps at the same addresses:
 
-**Vulnerable app** (port 5000):
-```bash
-cd vulnerable_app
-python app.py
-```
+| | [Locally](#running-locally) | [Docker Compose](#running-with-docker-compose) |
+|---|---|---|
+| Requires | Python 3.13 + a local PostgreSQL install | Docker Desktop only |
+| Database | Your local PostgreSQL, created manually with `psql` | A `postgres:18` container, created automatically on first start |
+| `DB_PASSWORD` means | The password of your local `postgres` user | Any password you choose; it becomes the container's `postgres` password on first start |
+| Start command | `python app.py` in each app folder | `docker compose up --build -d` from the project root |
+| Vulnerable app | <http://localhost:5000> | <http://localhost:5000> |
+| Secure app | <http://localhost:5001> | <http://localhost:5001> |
 
-**Secure app** (port 5001):
-```bash
-cd secure_app
-python app.py
-```
+Pick one way at a time. Both use ports 5000 and 5001 on your machine, so they cannot run simultaneously. The two setups keep separate data: users registered in one do not appear in the other.
 
-Before running either app, create the databases (uses psql-only `\gexec`/`\c` meta-commands, so it must be run with `psql`):
-```bash
-psql -U postgres -f database_setup.sql
+### Running Locally
+
+1. **Install the dependencies** (run from the project root):
+   ```bash
+   pip install -r requirements.txt
+   ```
+2. **Set `DB_PASSWORD`** to your local PostgreSQL password (see [Database Password](#database-password-windows-environment-variable)). *(Optional)* Set the mail variables (see [Email Configuration](#email-configuration-gmail)).
+3. **Create the databases** once. Run this from the project root. It uses the psql-only `\gexec`/`\c` meta-commands, so it must be run with `psql`:
+   ```bash
+   psql -U postgres -f database_setup.sql
+   ```
+4. **Run the apps.** Each one runs independently against its own database, so use a separate terminal for each:
+
+   **Vulnerable app** (port 5000):
+   ```bash
+   cd vulnerable_app
+   python app.py
+   ```
+
+   **Secure app** (port 5001):
+   ```bash
+   cd secure_app
+   python app.py
+   ```
+
+## Running with Docker Compose
+
+`docker-compose.yml` defines three services: `db` (the `postgres:18` image), `vulnerable` (port 5000) and `secure` (port 5001). Each app is built from its own `Dockerfile`. Your local PostgreSQL install is not used, and Python does not need to be installed.
+
+### Prerequisites
+1. **Docker Desktop** must be installed and running.
+2. **`DB_PASSWORD`** must be set (see [Database Password](#database-password-windows-environment-variable) below). On first start it becomes the password of the containerized PostgreSQL, so any value works and it does not need to match a local install. If it is unset, Compose refuses to start with `DB_PASSWORD is not set`. As an alternative to an environment variable, put `DB_PASSWORD=...` in a `.env` file next to `docker-compose.yml`. That file is git-ignored and excluded from the images, and a variable already set in your shell takes precedence over it.
+3. *(Optional)* **`MAIL_USERNAME` / `MAIL_PASSWORD`** (see [Email Configuration](#email-configuration-gmail)). They are passed into both app containers if set. Without them, everything works except sending the reset email.
+4. **Ports 5000 and 5001** on your machine must be free. Stop any locally running `python app.py` first.
+
+### Start
+Run from the project root:
+```powershell
+docker compose up --build -d
 ```
+- Vulnerable app: <http://localhost:5000>
+- Secure app: <http://localhost:5001>
+
+On the first start, the `db` container runs `database_setup.sql` automatically, so no manual `psql` step is needed. The apps start only after `db` passes its healthcheck. Check the status with `docker compose ps`. `db` should show `(healthy)`.
+
+### Useful commands
+| Task | Command |
+|------|---------|
+| Rebuild after a code change | `docker compose up --build -d` |
+| Show status | `docker compose ps` |
+| Follow one service's logs | `docker compose logs -f vulnerable` |
+| Open psql in a database | `docker compose exec db psql -U postgres -d comunication_vuln_db` |
+| Stop (**data is kept**) | `docker compose down` |
+| Stop and **delete all data** | `docker compose down -v` |
+
+### Notes
+- **Data persistence:** database data lives in the `pgdata` volume, which survives `docker compose down`. Only `down -v` deletes it. On the next start, the database is recreated from `database_setup.sql`.
+- **Changing `DB_PASSWORD` later has no effect on an existing volume.** The PostgreSQL password is set only when the volume is first initialized. Run `docker compose down -v` to reinitialize (this deletes all data).
+- **Database host:** the apps reach PostgreSQL by its service name, `db`. Compose sets the `DB_HOST` environment variable to `db` inside the app containers only, and `get_db()` uses it instead of the `localhost` in `config.json`. When `DB_HOST` is unset, as in local runs, `config.json` is used unchanged. **Do not set `DB_HOST` in your Windows environment**, or local runs will try to connect to a host named `db` and fail.
+- **Network exposure:** both apps are published on `127.0.0.1` only, so other machines on your network cannot reach them. This matters because the vulnerable app is intentionally exploitable. The database port is not published at all and is reachable only from the two app containers.
+- **Database privileges:** both apps connect as the PostgreSQL superuser `postgres`. In the vulnerable app, SQL injection therefore runs with superuser rights, which can extend to running commands inside the `db` container. Run the project only on your own machine.
+- Inside the containers, the apps run with `flask run`, so Flask debug mode is off and the Werkzeug debugger is not exposed.
 
 ## Database Password (Windows environment variable)
 
 The PostgreSQL password is **not** stored in `config.json` — it is read from the `DB_PASSWORD` environment variable so the secret stays out of source control, the same way the mail credentials are handled. `get_db()` reads `DB_PASSWORD` and only falls back to the (empty) `config.json` value if the variable is unset. Both apps connect as the `postgres` user, so the single `DB_PASSWORD` variable serves both.
+
+The same variable is used by both run modes:
+- **Locally:** it must match the password of your local PostgreSQL `postgres` user.
+- **Docker Compose:** it sets the password of the containerized PostgreSQL on its first start, and is passed into both app containers. Any value works. Reusing your local password is fine.
 
 Set it once for your user account (PowerShell). `setx` persists across reboots but only affects **new** terminals, so close and reopen your terminal (or VS Code) afterward:
 ```powershell
@@ -43,7 +104,7 @@ For the current session only, use `$env:DB_PASSWORD = "your-postgres-password"` 
 
 If `DB_PASSWORD` is unset (and `config.json` keeps its empty default), the apps will only connect on a PostgreSQL install configured for `trust` authentication; otherwise the connection fails with an authentication error.
 
-> Note: the one-time `psql -U postgres -f database_setup.sql` setup command prompts for the password interactively — that is separate from the app and does not read `DB_PASSWORD`.
+> Note (local runs only): the one-time `psql -U postgres -f database_setup.sql` setup command prompts for the password interactively — that is separate from the app and does not read `DB_PASSWORD`. Under Docker Compose this step runs automatically inside the `db` container.
 
 ## Email Configuration (Gmail)
 
@@ -72,6 +133,8 @@ echo $env:MAIL_USERNAME
 ```
 Then run an app and use the **Forgot Password** screen — the reset token is emailed to the address the target user registered with. If the variables are not set, the apps still start normally; only the reset-email send will fail.
 
+Under Docker Compose the variables are read when the containers are created. If you set them after the containers are already running, run `docker compose up -d` from a new terminal so the app containers are recreated with the new values.
+
 ## Security Requirements
 
 ### Vulnerable Application
@@ -89,7 +152,7 @@ Then run an app and use the **Forgot Password** screen — the reset token is em
 - Login always returns the same generic "Invalid username or password." message, whether the username doesn't exist or the password is wrong, preventing username enumeration
 
 ### Secret Management (both apps)
-- Mail credentials (`MAIL_USERNAME`, `MAIL_PASSWORD`) and the database password (`DB_PASSWORD`) are read from environment variables, never stored in `config.json` — secrets stay out of source control. Only the non-secret settings (DB host/port/user/name, mail server/port/TLS, password policy, lockout) live in `config.json`. See **Database Password** and **Email Configuration (Gmail)** above.
+- Mail credentials (`MAIL_USERNAME`, `MAIL_PASSWORD`) and the database password (`DB_PASSWORD`) are read from environment variables, never stored in `config.json` — secrets stay out of source control. Only the non-secret settings (DB host/port/user/name, mail server/port/TLS, password policy, lockout) live in `config.json`. The DB host can be overridden by the non-secret `DB_HOST` environment variable, which Docker Compose uses to point both apps at the `db` container. See **Database Password**, **Email Configuration (Gmail)** and **Running with Docker Compose** above.
 
 ## Password Policy
 
@@ -171,7 +234,11 @@ The project is divided into two separate environments, each operating against it
 ```text
 Cyber_Project/
 ├── database_setup.sql          # Creates both PostgreSQL databases and all tables (run via psql)
+├── requirements.txt            # Python dependencies (shared by both apps)
+├── docker-compose.yml          # Runs db + both apps in containers
+├── .dockerignore               # Keeps .venv, .git, caches and secrets out of the images
 ├── vulnerable_app/
+│   ├── Dockerfile              # Image for the vulnerable app (port 5000)
 │   ├── app.py                  # Flask server — intentionally vulnerable
 │   ├── config.json             # DB connection, password policy, mail transport (no secrets)
 │   ├── dictionary.txt          # Common passwords for dictionary check
@@ -185,6 +252,7 @@ Cyber_Project/
 │       ├── change_password.html
 │       └── system.html
 └── secure_app/
+    ├── Dockerfile              # Image for the secure app (port 5001)
     ├── app.py                  # Flask server — parameterized queries, autoescaping
     ├── config.json
     ├── dictionary.txt

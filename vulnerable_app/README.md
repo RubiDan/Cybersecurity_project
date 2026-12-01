@@ -6,16 +6,23 @@ The intentionally vulnerable version of the Comunication LTD web application. Ru
 
 ## How to Run
 
+This app can be run locally or with Docker Compose. Either way, it is served at <http://localhost:5000>. See [Running the Applications](../README.md#running-the-applications) in the root README for the full steps of both.
+
+**Locally:** from the project root, create the databases (once), then start the app:
+
 ```bash
+psql -U postgres -f database_setup.sql
 cd vulnerable_app
 python app.py
 ```
 
-Ensure the database exists first:
+**Docker Compose:** run from the project root. It starts this app, the secure app and PostgreSQL together, and creates the databases automatically:
 
 ```bash
-psql -U postgres -f ../database_setup.sql
+docker compose up --build -d
 ```
+
+The image is built from [Dockerfile](Dockerfile).
 
 ## Configuration
 
@@ -31,6 +38,8 @@ All settings are read from [config.json](config.json) — nothing is hardcoded i
 | Password history limit | `3` |
 
 **Database password** is *not* stored in `config.json`. `get_db()` reads it from the `DB_PASSWORD` environment variable and only falls back to the empty `config.json` value if the variable is unset. Set it on Windows with `setx DB_PASSWORD "your-postgres-password"` (reopen the terminal afterward) — see the **Database Password** section in the [root README](../README.md).
+
+**Database host** comes from `config.json` (`localhost`) unless the `DB_HOST` environment variable is set. Docker Compose sets it to `db` inside the container so the app reaches the PostgreSQL container. Leave it unset for local runs.
 
 **Mail credentials** are *not* stored in `config.json`. `MAIL_USERNAME` and `MAIL_PASSWORD` are read from the `MAIL_USERNAME` / `MAIL_PASSWORD` environment variables; `config.json` keeps only the non-secret transport settings (`MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS`, `MAIL_DEFAULT_SENDER`). Set the variables before running so the password-reset email works — see the **Email Configuration (Gmail)** section in the [root README](../README.md).
 
@@ -53,7 +62,7 @@ SELECT ... FROM users WHERE username = '<input>' AND password_hash = '<hash>'
 ```
 Same payload on the username field comments out the `AND password_hash` clause — full authentication bypass with no valid password needed.
 
-**Code location:** [app.py](app.py) lines 182–186 (query 1) and 209–213 (query 2).
+**Code location:** [app.py](app.py) lines 185–189 (query 1) and 216–220 (query 2).
 
 ---
 
@@ -67,7 +76,7 @@ INSERT INTO users (username, email, password_hash, salt) VALUES ('<username>', '
 
 Injecting a single quote into `username` or `email` breaks the string literal boundary, allowing an attacker to close the VALUES list early and append arbitrary SQL.
 
-**Code location:** [app.py](app.py) lines 279–285.
+**Code location:** [app.py](app.py) lines 289–297.
 
 ---
 
@@ -85,7 +94,7 @@ This closes the INSERT early and executes a destructive second statement.
 
 `package_id` and `sector_id` come from `<select>` dropdowns and are cast with `int()` before concatenation, so those two columns are not injectable — only `first_name`, `last_name`, `id_number`, and `phone_number` are.
 
-**Code location:** [app.py](app.py) lines 498–508.
+**Code location:** [app.py](app.py) lines 541–553.
 
 ---
 
@@ -136,6 +145,7 @@ Password hashing, salt generation, and the reset token flow are identical to the
 
 ```
 vulnerable_app/
+├── Dockerfile          # Image definition used by docker-compose.yml (port 5000)
 ├── app.py              # Flask server — string-concatenated queries, autoescape disabled
 ├── config.json         # DB, mail transport, password policy, login security settings (no secrets)
 ├── dictionary.txt      # Common passwords rejected by the password policy

@@ -58,9 +58,12 @@ mail = Mail(app)
 # unset, so an empty config value keeps working for trust-auth setups.
 # Set it in your shell before running, e.g. (PowerShell):
 #   $env:DB_PASSWORD = "your-postgres-password"
+# DB_HOST is not a secret: it lets the same image reach the database at a
+# different address per environment (e.g. "db" inside Docker) without editing
+# config.json. Unset, it falls back to config.json (localhost for local runs).
 def get_db():
     return psycopg2.connect(
-        host=config['database']['host'],
+        host=environ.get('DB_HOST') or config['database']['host'],
         port=config['database']['port'],
         user=config['database']['user'],
         password=environ.get('DB_PASSWORD') or config['database']['password'],

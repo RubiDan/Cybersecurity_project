@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./database_setup.sql:/docker-entrypoint-initdb.d/database_setup.sql:ro
+    # SECURITY: no "ports:" here — the database is reachable only by the two
+    # apps on the Compose network, never from the host or the LAN.
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  vulnerable:
+    build:
+      context: .
+      dockerfile: vulnerable_app/Dockerfile
+    # SECURITY: bound to 127.0.0.1 only — this app is intentionally vulnerable
+    # (SQLi, Stored XSS) and must never be reachable from other machines.
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  secure:
+    build:
+      context: .
+      dockerfile: secure_app/Dockerfile
+    ports:
+      - "127.0.0.1:5001:5001"
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
